@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pondok Pesantren Al-Hikmah Nusantara</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="bg-emerald-950 text-white py-16 px-6">
+    <div class="max-w-5xl mx-auto">
+      <h1 class="text-4xl font-extrabold">Pondok Pesantren Al-Hikmah Nusantara</h1>
+      <p class="mt-3 text-emerald-200">Pendaftaran Santri Baru Online - Gelombang 1: 1 Januari - 31 Maret 2027</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="#psb" class="inline-block bg-amber-500 text-slate-950 font-bold px-6 py-3 rounded-xl">Daftar Santri Baru</a>
+        <a href="https://wa.me/6281234567890" target="_blank" class="inline-block bg-emerald-800 text-white font-semibold px-6 py-3 rounded-xl border border-emerald-700">Konsultasi WA</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+    <section>
+      <h2 class="text-2xl font-extrabold mb-6">Kabar Terbaru</h2>
+      <div id="news" class="grid md:grid-cols-3 gap-6"></div>
+    </section>
+
+    <section id="psb" class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm max-w-2xl">
+      <h2 class="text-2xl font-extrabold mb-2">Formulir Pendaftaran Santri Baru</h2>
+      <p class="text-sm text-slate-600 mb-6">Isi data di bawah ini, data akan otomatis tercatat ke rekap panitia.</p>
+
+      <form id="psbForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1">Nama Calon Santri</label>
+          <input type="text" name="namaSantri" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5" placeholder="Contoh: Ahmad Fauzi" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Jenjang Pendidikan</label>
+          <select name="jenjang" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white">
+            <option value="">-- Pilih Jenjang --</option>
+            <option value="SMP / MTs + Tahfidz">SMP / MTs + Tahfidz</option>
+            <option value="SMA / MA + Kitab Kuning">SMA / MA + Kitab Kuning</option>
+            <option value="Tahfidz Khusus">Tahfidz Khusus</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Nama Wali Santri</label>
+          <input type="text" name="namaWali" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5" placeholder="Nama orang tua / wali" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Nomor WhatsApp Aktif</label>
+          <input type="tel" name="noWa" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5" placeholder="081234567890" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Catatan Tambahan (Opsional)</label>
+          <textarea name="catatan" rows="3" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" placeholder="Asal kota, pertanyaan, atau jadwal survey"></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3 rounded-xl">
+          Kirim Pendaftaran
+        </button>
+
+        <p id="formStatus" class="text-sm font-medium mt-2"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    // Muat kabar terbaru dari berita-index.json
+    (async () => {
+      const newsEl = document.getElementById('news');
+      if (!newsEl) return;
+      try {
+        const res = await fetch('/content/berita-index.json');
+        if (!res.ok) return;
+        const list = await res.json();
+        newsEl.innerHTML = list.slice(0, 6).map((n) => `
+          <a href='/berita.html?slug=${encodeURIComponent(n.slug)}' class='block bg-white p-5 rounded-2xl border border-slate-200'>
+            <div class='text-xs font-bold text-emerald-700'>${n.category || 'Berita'} • ${n.date || ''}</div>
+            <h3 class='font-bold text-lg mt-1'>${n.title || ''}</h3>
+            <p class='text-sm text-slate-600 mt-2'>${n.summary || ''}</p>
+          </a>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+
+    // Kirim data formulir PSB ke Google Sheets via Google Apps Script
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyOXKFQAbuKqqRCYAvx2sM0D1KquYzggjuCkzRTYWhSiRpMLE9Y4LIBYVjaE9Zh1B7UNg/exec";
+    const psbForm = document.getElementById("psbForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const formStatus = document.getElementById("formStatus");
+
+    psbForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (!SCRIPT_URL || SCRIPT_URL.includes("TEMPEL_URL_APPS_SCRIPT_DI_SINI")) {
+        formStatus.className = "text-sm font-medium mt-2 text-amber-700";
+        formStatus.textContent = "URL Google Apps Script belum dipasang di kode index.html.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Mengirim...";
+      formStatus.className = "text-sm font-medium mt-2 text-slate-600";
+      formStatus.

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Berita Pondok</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 p-6">
+  <main id="article" class="max-w-3xl mx-auto bg-white p-8 rounded-2xl border border-slate-200">Memuat berita...</main>
+  <script>
+    (async () => {
+      const slug = new URLSearchParams(location.search).get('slug');
+      const res = await fetch('/content/berita-index.json');
+      const list = await res.json();
+      const item = list.find((x) => x.slug === slug) || list[0];
+      if (!item) return;
+      document.title = item.title;
+      const bodyHtml = (item.paragraphs || []).map((p) => `<p class='mt-4 leading-relaxed text-slate-700'>${p}</p>`).join('');
+      document.getElementById('article').innerHTML = `
+        <a href='/' class='text-sm font-bold text-emerald-700'>← Beranda</a>
+        <div class='text-xs font-bold text-emerald-700 mt-4'>${item.category} • ${item.date}</div>
+        <h1 class='text-3xl font-extrabold text-slate-900 mt-1'>${item.title}</h1>
+        ${item.thumbnail ? `<img src='${item.thumbnail}' class='w-full h-72 object-cover rounded-xl mt-5' />` : ''}
+        ${bodyHtml}
+      `;
+    })();
+  </script>
+</body>
+</html>
